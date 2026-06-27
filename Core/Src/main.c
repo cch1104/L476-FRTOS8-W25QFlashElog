@@ -22,7 +22,10 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "string.h"
+#include "stdio.h"
+#define myled GPIO_PIN_5
+#include "w25qxx.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -90,7 +93,14 @@ void StartFlashTask(void *argument);
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
+void UART_SEND(UART_HandleTypeDef *huart, char buffer[]){
+//	HAL_UART_Transmit(huart, (uint8_t*) buffer, strlen(buffer), HAL_MAX_DELAY); // without mutex
+	osMutexAcquire(myMutex01Handle, osWaitForever);
 
+	HAL_UART_Transmit(huart, (uint8_t*)buffer, strlen(buffer), HAL_MAX_DELAY);
+
+	osMutexRelease(myMutex01Handle);
+}
 /* USER CODE END 0 */
 
 /**
@@ -367,7 +377,10 @@ void StartLEDTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+	  HAL_GPIO_WritePin(GPIOA, myled, GPIO_PIN_SET);
+	  osDelay(400);
+	  HAL_GPIO_WritePin(GPIOA, myled, GPIO_PIN_RESET);
+	  osDelay(400);
   }
   /* USER CODE END 5 */
 }
@@ -385,7 +398,9 @@ void StartUARTTask(void *argument)
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+	  UART_SEND(&huart2, "\r\nUART Task Running...\r\n");
+
+	  osDelay(5000);
   }
   /* USER CODE END StartUARTTask */
 }
@@ -400,10 +415,59 @@ void StartUARTTask(void *argument)
 void StartFlashTask(void *argument)
 {
   /* USER CODE BEGIN StartFlashTask */
+	char uartBuf[64];
   /* Infinite loop */
   for(;;)
   {
-    osDelay(1);
+	  	UART_SEND(&huart2, "\r\nFlash Task Start\r\n");
+
+	  	// JEDEC ID
+	  	uint8_t cmd = 0x9F;
+	  	uint8_t id[3] = {0};
+
+	  	W25Q_CS_LOW();
+	  	HAL_SPI_Transmit(&hspi2, &cmd, 1, HAL_MAX_DELAY);
+	  	HAL_SPI_Receive(&hspi2, id, 3, HAL_MAX_DELAY);
+	  	W25Q_CS_HIGH();
+
+	  	sprintf(uartBuf,
+	  			"JEDEC ID = %02X %02X %02X\r\n",
+	  			id[0], id[1], id[2]);
+
+	  	UART_SEND(&huart2, uartBuf);
+
+	  	// Erase
+	  	W25Q_SectorErase(0x000000);
+	  	UART_SEND(&huart2,"Erase OK\r\n");
+
+	  	// Write
+	  	char writeData[] = "Hello W25Qxx";
+	  	char readData[16] = {0};
+
+	  	W25Q_Write(0x000000,
+	  			   (uint8_t*)writeData,
+	  			   strlen(writeData)+1);
+
+	  	UART_SEND(&huart2,"Write OK\r\n");
+
+	  	// Read
+	  	W25Q_Read(0x000000,
+	  			  (uint8_t*)readData,
+	  			  sizeof(readData));
+
+	  	sprintf(uartBuf,
+	  			"Read = %s\r\n",
+	  			readData);
+
+	  	UART_SEND(&huart2, uartBuf);
+
+	  	if(strcmp(writeData, readData)==0)
+	  		UART_SEND(&huart2,"PASS\r\n");
+	  	else
+	  		UART_SEND(&huart2,"FAIL\r\n");
+
+	  	UART_SEND(&huart2, "Flash Task finish \r\n");
+	  	osDelay(10000);
   }
   /* USER CODE END StartFlashTask */
 }
