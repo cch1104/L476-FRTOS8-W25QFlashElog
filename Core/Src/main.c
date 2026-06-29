@@ -30,7 +30,12 @@
 
 /* Private typedef -----------------------------------------------------------*/
 /* USER CODE BEGIN PTD */
-
+typedef struct
+{
+    uint32_t index;
+    uint32_t tick;
+    uint32_t counter;
+} LogRecord_t;
 /* USER CODE END PTD */
 
 /* Private define ------------------------------------------------------------*/
