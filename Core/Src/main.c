@@ -74,6 +74,13 @@ const osThreadAttr_t FlashTask_attributes = {
   .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityLow,
 };
+/* Definitions for LoggerTask */
+osThreadId_t LoggerTaskHandle;
+const osThreadAttr_t LoggerTask_attributes = {
+  .name = "LoggerTask",
+  .stack_size = 128 * 4,
+  .priority = (osPriority_t) osPriorityLow,
+};
 /* Definitions for myMutex01 */
 osMutexId_t myMutex01Handle;
 const osMutexAttr_t myMutex01_attributes = {
@@ -91,6 +98,7 @@ static void MX_USART2_UART_Init(void);
 void StartLEDTask(void *argument);
 void StartUARTTask(void *argument);
 void StartFlashTask(void *argument);
+void StartLoggerTask(void *argument);
 
 /* USER CODE BEGIN PFP */
 
@@ -174,6 +182,9 @@ int main(void)
 
   /* creation of FlashTask */
   FlashTaskHandle = osThreadNew(StartFlashTask, NULL, &FlashTask_attributes);
+
+  /* creation of LoggerTask */
+  LoggerTaskHandle = osThreadNew(StartLoggerTask, NULL, &LoggerTask_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
   /* add threads, ... */
@@ -475,6 +486,24 @@ void StartFlashTask(void *argument)
 	  	osDelay(10000);
   }
   /* USER CODE END StartFlashTask */
+}
+
+/* USER CODE BEGIN Header_StartLoggerTask */
+/**
+* @brief Function implementing the LoggerTask thread.
+* @param argument: Not used
+* @retval None
+*/
+/* USER CODE END Header_StartLoggerTask */
+void StartLoggerTask(void *argument)
+{
+  /* USER CODE BEGIN StartLoggerTask */
+  /* Infinite loop */
+  for(;;)
+  {
+    osDelay(1);
+  }
+  /* USER CODE END StartLoggerTask */
 }
 
 /**
